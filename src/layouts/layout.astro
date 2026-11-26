@@ -86,7 +86,6 @@ const shouldRenderComments = !ingnoredCommentPaths.includes(Astro.url.pathname);
       }
     }
     </style>
-    <Analytics />
   </head>
   <body>
     <Navbar currentPath={Astro.url.pathname.replace(/\/$/, "") || "/"} client:load />
@@ -120,6 +119,7 @@ const shouldRenderComments = !ingnoredCommentPaths.includes(Astro.url.pathname);
         </div>
       )}
     </main>
+    <Analytics />
   </body>
 </html>
 
