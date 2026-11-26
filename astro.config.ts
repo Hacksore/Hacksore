@@ -17,21 +17,10 @@ export default defineConfig({
       // Disabled: page-specific CSS chunks (e.g. cape.CasOR9cR.css) were 404ing on Vercel.
       // Single CSS bundle avoids the issue with outputDirectory/dist path mismatch.
       cssCodeSplit: false,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes("/node_modules/react-icons/")) {
-              return "react-icons";
-            }
-            if (id.includes("/node_modules/react-skinview3d/")) {
-              return "skinview3d";
-            }
-            if (
-              id.includes("/node_modules/react/") ||
-              id.includes("/node_modules/react-dom/")
-            ) {
-              return "react-vendor";
-            }
+          codeSplitting: {
+            groups: [{ name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ }],
           },
         },
       },
