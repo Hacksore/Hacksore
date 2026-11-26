@@ -8,6 +8,7 @@ import vercel from "@astrojs/vercel";
 
 export default defineConfig({
   site: "https://seanboult.dev",
+  prefetch: true,
   output: "server",
   compressHTML: true,
   vite: {

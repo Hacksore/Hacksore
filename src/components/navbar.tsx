@@ -37,6 +37,7 @@ export const Navbar = ({
           <div className="flex items-center">
             <a
               href="/"
+              data-astro-prefetch="hover"
               className="text-white font-bold text-xl hover:text-blue-400 transition-colors"
             >
               Sean Boult
@@ -49,13 +50,21 @@ export const Navbar = ({
               <a
                 key={item.href}
                 href={item.href}
-                className={`nav-item px-3 py-2 text-sm font-medium transition-all duration-200 border-b-2 ${
+                data-astro-prefetch="hover"
+                aria-current={currentPath === item.href ? "page" : undefined}
+                className={`nav-item relative px-3 py-2 text-sm font-medium transition-all duration-200 border-b-2 border-transparent ${
                   currentPath === item.href
-                    ? "text-white border-blue-400"
-                    : "text-gray-300 border-transparent hover:text-white hover:border-gray-500"
+                    ? "text-white"
+                    : "text-gray-300 hover:text-white hover:border-gray-500"
                 }`}
               >
                 {item.label}
+                {currentPath === item.href && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-blue-400 [view-transition-name:nav-underline]"
+                  />
+                )}
               </a>
             ))}
           </div>
@@ -96,6 +105,8 @@ export const Navbar = ({
                 <a
                   key={item.href}
                   href={item.href}
+                  data-astro-prefetch="tap"
+                  aria-current={currentPath === item.href ? "page" : undefined}
                   className={`nav-item block px-3 py-2 text-base font-medium transition-all duration-200 border-b-2 ${
                     currentPath === item.href
                       ? "text-white border-blue-400"

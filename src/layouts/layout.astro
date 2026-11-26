@@ -75,10 +75,21 @@ const shouldRenderComments = !ingnoredCommentPaths.includes(Astro.url.pathname);
     <meta name="twitter:description" content={META_INFO.description}>
     <meta name="twitter:image" content={ogImageUrl}>
     <link rel="preconnect" href="https://giscus.app">
+    <style is:inline>
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition {
+        navigation: auto;
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: 180ms;
+      }
+    }
+    </style>
     <Analytics />
   </head>
   <body>
-    <Navbar currentPath={Astro.url.pathname} client:load />
+    <Navbar currentPath={Astro.url.pathname.replace(/\/$/, "") || "/"} client:load />
     <main
       class:list={[
         mainClass,
