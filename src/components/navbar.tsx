@@ -26,6 +26,7 @@ export const Navbar = ({
 
   return (
     <nav
+      id="site-navigation"
       className={twMerge(
         "sticky top-0 z-50 bg-[#20262D]/95 backdrop-blur-sm border-b border-gray-700",
         className,

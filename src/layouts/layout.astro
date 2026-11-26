@@ -63,6 +63,12 @@ const shouldRenderComments = !ingnoredCommentPaths.includes(Astro.url.pathname);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="sitemap" href="/sitemap-index.xml">
+    <link
+      rel="expect"
+      href="#site-navigation"
+      blocking="render"
+      media="(prefers-reduced-motion: no-preference)"
+    >
     <meta name="generator" content={Astro.generator}>
     <title>{META_INFO.title}</title>
     <meta name="description" content={META_INFO.description}>
