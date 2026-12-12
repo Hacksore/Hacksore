@@ -1,12 +1,20 @@
 ---
 /**
  * Standalone top-level page. Must be cross-origin isolated (COOP/COEP) so
- * SharedArrayBuffer works — nesting the WASM shell in an iframe does not.
- * No site Layout / giscus / analytics: COEP would block those third-party embeds.
+ * SharedArrayBuffer works. No giscus / Vercel analytics — COEP would block them.
+ * Chrome matches the main site navbar + colors.
  */
 const title = "Sean Boult | /nvim";
 const description =
-  "Stock Neovim in the browser via the official nightly WASM build. Experimental.";
+  "Hacksore Neovim config in the browser via the official nightly WASM build. Experimental.";
+
+const navItems = [
+  { label: "Home", href: "/" },
+  { label: "Blog", href: "/blog" },
+  { label: "Projects", href: "/projects" },
+  { label: "Uses", href: "/uses" },
+  { label: "Nvim", href: "/nvim" },
+];
 ---
 
 <!doctype html>
@@ -22,14 +30,11 @@ const description =
     <meta property="og:type" content="website">
     <style is:global>
     :root {
-      --nvim-bg: #050912;
-      --nvim-panel: #0b1220;
-      --nvim-border: #2a3346;
-      --nvim-fg: #dfe5f1;
-      --nvim-muted: #9aa7bd;
-      --nvim-accent: #5ad1ff;
-      --nvim-ok: #7ddea5;
-      --nvim-link: #60a5fa;
+      --color-primary: #2563eb;
+      --color-card-bg: #0d1118;
+      --color-card-border: #31363e;
+      --site-bg: #03060a;
+      --nav-bg: #20262d;
     }
 
     * {
@@ -40,9 +45,11 @@ const description =
     body {
       height: 100%;
       margin: 0;
-      background: var(--nvim-bg);
-      color: var(--nvim-fg);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background: var(--site-bg);
+      color: #fff;
+      font-family:
+        ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
     }
 
     body {
@@ -51,36 +58,132 @@ const description =
       min-height: 100dvh;
     }
 
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.75rem 1.25rem;
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid var(--nvim-border);
-      background: linear-gradient(180deg, #0a1018 0%, var(--nvim-bg) 100%);
+    #site-navigation {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--nav-bg) 95%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgb(55 65 81);
     }
 
-    .brand {
+    .nav-inner {
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 4rem;
+    }
+
+    .nav-brand {
       color: #fff;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 1.25rem;
       text-decoration: none;
+      transition: color 0.2s ease;
     }
 
-    .brand:hover {
-      color: var(--nvim-accent);
+    .nav-brand:hover {
+      color: #60a5fa;
     }
 
-    .meta {
-      color: var(--nvim-muted);
-      font-size: 0.8rem;
-      line-height: 1.4;
-      max-width: 52rem;
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 0.25rem;
     }
 
-    .meta a {
-      color: var(--nvim-link);
+    @media (min-width: 768px) {
+      .nav-links {
+        display: flex;
+      }
+    }
+
+    .nav-item {
+      position: relative;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #d1d5db;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    .nav-item:hover {
+      color: #fff;
+      border-bottom-color: #6b7280;
+    }
+
+    .nav-item[aria-current="page"] {
+      color: #fff;
+    }
+
+    .nav-item[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 2px;
+      background: #60a5fa;
+    }
+
+    .page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 2rem 1rem 1.5rem;
+    }
+
+    .lede {
+      font-size: 1.125rem;
+      line-height: 1.65;
+      color: #e5e7eb;
+      max-width: 42rem;
+      margin: 0 0 0.75rem;
+    }
+
+    .lede a,
+    .note a {
+      color: #4394ff;
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    .lede a:hover,
+    .note a:hover {
+      border-bottom-color: #4394ff;
+    }
+
+    .note {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: #9ca3af;
+      max-width: 42rem;
+      margin: 0 0 1.25rem;
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: 2.25rem;
+      line-height: 2.5rem;
+      font-weight: 700;
+      color: #fff;
     }
 
     #shell {
@@ -88,7 +191,6 @@ const description =
       flex-direction: column;
       flex: 1;
       min-height: 0;
-      padding: 0.75rem;
       gap: 0.5rem;
     }
 
@@ -97,31 +199,34 @@ const description =
       align-items: center;
       gap: 0.75rem;
       flex-wrap: wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.75rem;
-      color: var(--nvim-muted);
+      color: #9ca3af;
     }
 
     #status {
-      color: var(--nvim-ok);
+      color: #86efac;
     }
 
     #grid {
       flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 14px;
       line-height: 1.35;
       white-space: pre;
-      background: var(--nvim-bg);
-      color: var(--nvim-fg);
-      border: 1px solid var(--nvim-border);
-      border-radius: 8px;
-      padding: 8px;
+      background: var(--color-card-bg);
+      color: #e5e7eb;
+      border: 1px solid var(--color-card-border);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
       outline: none;
       overflow: auto;
-      min-height: 0;
+      min-height: min(70vh, 640px);
     }
 
     #grid:focus {
-      border-color: var(--nvim-accent);
+      border-color: color-mix(in srgb, var(--color-primary) 70%, #fff);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent);
     }
 
     .cursor {
@@ -131,17 +236,18 @@ const description =
     #compat {
       display: none;
       max-width: 42rem;
-      margin: 2rem auto;
+      margin: 1rem 0 0;
       padding: 1.25rem 1.5rem;
-      border: 1px solid var(--nvim-border);
-      border-radius: 10px;
-      background: var(--nvim-panel);
+      border: 1px solid var(--color-card-border);
+      border-radius: 0.75rem;
+      background: var(--color-card-bg);
       line-height: 1.5;
+      color: #e5e7eb;
     }
 
-    #compat h1 {
+    #compat h2 {
       margin: 0 0 0.75rem;
-      font-size: 1.1rem;
+      font-size: 1.125rem;
       color: #fff;
     }
 
@@ -149,46 +255,66 @@ const description =
       margin: 0.75rem 0 0;
       padding-left: 1.2rem;
     }
-
-    #compat code {
-      color: var(--nvim-accent);
-    }
     </style>
   </head>
   <body>
-    <header class="top">
-      <a class="brand" href="/">Sean Boult</a>
-      <p class="meta">
-        Stock Neovim via the
+    <nav id="site-navigation" aria-label="Site">
+      <div class="nav-inner">
+        <div class="nav-row">
+          <a class="nav-brand" href="/">Sean Boult</a>
+          <div class="nav-links">
+            {navItems.map((item) => (
+                <a
+                  class="nav-item"
+                  href={item.href}
+                  aria-current={item.href === "/nvim" ? "page" : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="page">
+      <h1>/nvim</h1>
+      <p class="lede">
+        My
+        <a href="https://github.com/Hacksore/dotfiles" target="_blank" rel="noopener noreferrer"
+          >dotfiles</a
+        >
+        Neovim config on the
         <a
           href="https://github.com/neovim/neovim/releases/tag/nightly"
           target="_blank"
           rel="noopener noreferrer"
           >official nightly WASM build</a
-        >. Click the grid, then type. Full
-        <a href="https://github.com/Hacksore/dotfiles" target="_blank" rel="noopener noreferrer"
-          >dotfiles</a
-        >
-        config is a later experiment — WASM has no child processes / network plugins.
+        >. Theme + core UI plugins are vendored; LSP / Telescope / treesitter / Copilot stay off in
+        the sandbox.
       </p>
-    </header>
+      <p class="note">
+        Needs JSPI (Chrome/Edge 137+ or Firefox 152+). Click the grid, then type. Status line below
+        tracks boot.
+      </p>
 
-    <div id="compat" role="alert">
-      <h1>This browser can’t run nvim.wasm yet</h1>
-      <p id="compat-reason"></p>
-      <ul>
-        <li>Chrome / Edge 137+ — works out of the box</li>
-        <li>Firefox 152+ — works out of the box</li>
-        <li>Safari — not supported yet (no JSPI)</li>
-      </ul>
-    </div>
-
-    <div id="shell">
-      <div id="bar">
-        <span>nvim.wasm</span>
-        <span id="status">checking browser…</span>
+      <div id="compat" role="alert">
+        <h2>This browser can’t run nvim.wasm yet</h2>
+        <p id="compat-reason"></p>
+        <ul>
+          <li>Chrome / Edge 137+ — works out of the box</li>
+          <li>Firefox 152+ — works out of the box</li>
+          <li>Safari — not supported yet (no JSPI)</li>
+        </ul>
       </div>
-    </div>
+
+      <div id="shell">
+        <div id="bar">
+          <span>nvim.wasm</span>
+          <span id="status">checking browser…</span>
+        </div>
+      </div>
+    </main>
 
     <script is:inline src="/nvim-wasm/msgpackr.js"></script>
     <script is:inline src="/nvim-wasm/msgpack.js"></script>
@@ -201,7 +327,6 @@ const description =
       const shell = document.getElementById("shell");
       const reasonEl = document.getElementById("compat-reason");
 
-      // Focusable grid created here so Biome a11y rules don't fight the terminal UI.
       const gridEl = document.createElement("div");
       gridEl.id = "grid";
       gridEl.tabIndex = 0;

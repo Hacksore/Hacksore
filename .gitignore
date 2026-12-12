@@ -9,8 +9,9 @@ dist/
 .astro/
 .vercel
 .tmp-nvim-wasm/
+.tmp-nvim-config/
 
-# Neovim WASM nightly binaries (fetched at build time)
+# Neovim WASM nightly binaries + config bundle (fetched at build time)
 public/nvim-wasm/
 
 # Dependencies

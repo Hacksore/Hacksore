@@ -1,15 +1,15 @@
 #!/usr/bin/env node
+import { execFile } from "node:child_process";
 /**
  * Download Neovim's official nightly WASM browser demo into public/nvim-wasm/.
  * Binaries are intentionally not committed — run before build / local /nvim use.
  */
 import { createWriteStream, existsSync } from "node:fs";
-import { mkdir, rm, writeFile, readFile, copyFile, chmod } from "node:fs/promises";
-import { pipeline } from "node:stream/promises";
-import { Readable } from "node:stream";
+import { chmod, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -48,18 +48,28 @@ async function extractZip(zipPath, destDir) {
 }
 
 async function patchAppWorkerPath(appPath) {
-  const appSrc = await readFile(appPath, "utf8");
-  if (appSrc.includes('new WorkerTransport("/nvim-wasm/nvim-worker.js"')) {
-    return;
+  let appSrc = await readFile(appPath, "utf8");
+  if (!appSrc.includes('new WorkerTransport("/nvim-wasm/nvim-worker.js"')) {
+    const patched = appSrc.replace(
+      'new WorkerTransport("nvim-worker.js"',
+      'new WorkerTransport("/nvim-wasm/nvim-worker.js"',
+    );
+    if (patched === appSrc) {
+      throw new Error("Failed to patch Worker path in app.js — upstream demo changed?");
+    }
+    appSrc = patched;
   }
-  const patched = appSrc.replace(
-    'new WorkerTransport("nvim-worker.js"',
-    'new WorkerTransport("/nvim-wasm/nvim-worker.js"',
-  );
-  if (patched === appSrc) {
-    throw new Error("Failed to patch Worker path in app.js — upstream demo changed?");
-  }
-  await writeFile(appPath, patched);
+
+  // Smaller default grid so messages / statusline fit under the site chrome.
+  appSrc = appSrc
+    .replace(/cols:\s*120,\s*rows:\s*40/, "cols: 100,\n    rows: 28")
+    .replace(/new UiState\(\s*120,\s*40\s*\)/, "new UiState(100, 28)")
+    .replace(
+      /nvim_ui_attach",\s*\[\s*110,\s*40,/,
+      'nvim_ui_attach", [\n          100,\n          28,',
+    );
+
+  await writeFile(appPath, appSrc);
 }
 
 function shellHtml() {

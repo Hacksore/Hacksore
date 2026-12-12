@@ -4,8 +4,9 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "node scripts/fetch-nvim-wasm.mjs",
-    "fetch:nvim-wasm": "node scripts/fetch-nvim-wasm.mjs --force",
+    "prebuild": "node scripts/fetch-nvim-wasm.mjs && node scripts/prepare-nvim-config.mjs",
+    "fetch:nvim-wasm": "node scripts/fetch-nvim-wasm.mjs --force && node scripts/prepare-nvim-config.mjs",
+    "prepare:nvim-config": "node scripts/prepare-nvim-config.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "biome check src",
