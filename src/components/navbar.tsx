@@ -18,6 +18,7 @@ export const Navbar = ({
     { label: "Blog", href: "/blog" },
     { label: "Projects", href: "/projects" },
     { label: "Uses", href: "/uses" },
+    { label: "Nvim", href: "/nvim" },
   ],
   className,
   currentPath = "",

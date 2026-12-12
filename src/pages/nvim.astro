@@ -1,0 +1,242 @@
+---
+/**
+ * Standalone top-level page. Must be cross-origin isolated (COOP/COEP) so
+ * SharedArrayBuffer works — nesting the WASM shell in an iframe does not.
+ * No site Layout / giscus / analytics: COEP would block those third-party embeds.
+ */
+const title = "Sean Boult | /nvim";
+const description =
+  "Stock Neovim in the browser via the official nightly WASM build. Experimental.";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:type" content="website">
+    <style is:global>
+    :root {
+      --nvim-bg: #050912;
+      --nvim-panel: #0b1220;
+      --nvim-border: #2a3346;
+      --nvim-fg: #dfe5f1;
+      --nvim-muted: #9aa7bd;
+      --nvim-accent: #5ad1ff;
+      --nvim-ok: #7ddea5;
+      --nvim-link: #60a5fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      background: var(--nvim-bg);
+      color: var(--nvim-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.75rem 1.25rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--nvim-border);
+      background: linear-gradient(180deg, #0a1018 0%, var(--nvim-bg) 100%);
+    }
+
+    .brand {
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+    }
+
+    .brand:hover {
+      color: var(--nvim-accent);
+    }
+
+    .meta {
+      color: var(--nvim-muted);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      max-width: 52rem;
+    }
+
+    .meta a {
+      color: var(--nvim-link);
+    }
+
+    #shell {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      padding: 0.75rem;
+      gap: 0.5rem;
+    }
+
+    #bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--nvim-muted);
+    }
+
+    #status {
+      color: var(--nvim-ok);
+    }
+
+    #grid {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.35;
+      white-space: pre;
+      background: var(--nvim-bg);
+      color: var(--nvim-fg);
+      border: 1px solid var(--nvim-border);
+      border-radius: 8px;
+      padding: 8px;
+      outline: none;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    #grid:focus {
+      border-color: var(--nvim-accent);
+    }
+
+    .cursor {
+      outline: 1px solid currentColor;
+    }
+
+    #compat {
+      display: none;
+      max-width: 42rem;
+      margin: 2rem auto;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid var(--nvim-border);
+      border-radius: 10px;
+      background: var(--nvim-panel);
+      line-height: 1.5;
+    }
+
+    #compat h1 {
+      margin: 0 0 0.75rem;
+      font-size: 1.1rem;
+      color: #fff;
+    }
+
+    #compat ul {
+      margin: 0.75rem 0 0;
+      padding-left: 1.2rem;
+    }
+
+    #compat code {
+      color: var(--nvim-accent);
+    }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">Sean Boult</a>
+      <p class="meta">
+        Stock Neovim via the
+        <a
+          href="https://github.com/neovim/neovim/releases/tag/nightly"
+          target="_blank"
+          rel="noopener noreferrer"
+          >official nightly WASM build</a
+        >. Click the grid, then type. Full
+        <a href="https://github.com/Hacksore/dotfiles" target="_blank" rel="noopener noreferrer"
+          >dotfiles</a
+        >
+        config is a later experiment — WASM has no child processes / network plugins.
+      </p>
+    </header>
+
+    <div id="compat" role="alert">
+      <h1>This browser can’t run nvim.wasm yet</h1>
+      <p id="compat-reason"></p>
+      <ul>
+        <li>Chrome / Edge 137+ — works out of the box</li>
+        <li>Firefox 152+ — works out of the box</li>
+        <li>Safari — not supported yet (no JSPI)</li>
+      </ul>
+    </div>
+
+    <div id="shell">
+      <div id="bar">
+        <span>nvim.wasm</span>
+        <span id="status">checking browser…</span>
+      </div>
+    </div>
+
+    <script is:inline src="/nvim-wasm/msgpackr.js"></script>
+    <script is:inline src="/nvim-wasm/msgpack.js"></script>
+    <script is:inline src="/nvim-wasm/msgpackrpc.js"></script>
+    <script is:inline src="/nvim-wasm/rpc.js"></script>
+    <script is:inline>
+    (() => {
+      const statusEl = document.getElementById("status");
+      const compat = document.getElementById("compat");
+      const shell = document.getElementById("shell");
+      const reasonEl = document.getElementById("compat-reason");
+
+      // Focusable grid created here so Biome a11y rules don't fight the terminal UI.
+      const gridEl = document.createElement("div");
+      gridEl.id = "grid";
+      gridEl.tabIndex = 0;
+      gridEl.setAttribute("role", "application");
+      gridEl.setAttribute("aria-label", "Neovim grid");
+      shell.appendChild(gridEl);
+
+      const hasJspi =
+        typeof WebAssembly !== "undefined" &&
+        typeof WebAssembly.Suspending === "function" &&
+        typeof WebAssembly.promising === "function";
+
+      const problems = [];
+      if (!hasJspi) {
+        problems.push("WebAssembly JSPI (Suspending / promising) is missing.");
+      }
+      if (typeof SharedArrayBuffer === "undefined") {
+        problems.push("SharedArrayBuffer is unavailable.");
+      }
+      if (!crossOriginIsolated) {
+        problems.push("Page is not cross-origin isolated (need COOP/COEP headers on /nvim).");
+      }
+
+      if (problems.length) {
+        shell.style.display = "none";
+        compat.style.display = "block";
+        reasonEl.textContent = problems.join(" ");
+        statusEl.textContent = "unsupported browser";
+        return;
+      }
+
+      const boot = document.createElement("script");
+      boot.src = "/nvim-wasm/app.js";
+      document.body.appendChild(boot);
+    })();
+    </script>
+  </body>
+</html>

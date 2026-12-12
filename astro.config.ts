@@ -1,10 +1,9 @@
 import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
-
-import vercel from "@astrojs/vercel";
 
 export default defineConfig({
   site: "https://seanboult.dev",
@@ -12,7 +11,28 @@ export default defineConfig({
   output: "server",
   compressHTML: true,
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        name: "nvim-wasm-coop-coep",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const url = req.url?.split("?")[0] ?? "";
+            if (
+              url === "/nvim" ||
+              url.startsWith("/nvim/") ||
+              url === "/nvim-wasm" ||
+              url.startsWith("/nvim-wasm/")
+            ) {
+              res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+              res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+              res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+            }
+            next();
+          });
+        },
+      },
+    ],
     build: {
       // Disabled: page-specific CSS chunks (e.g. cape.CasOR9cR.css) were 404ing on Vercel.
       // Single CSS bundle avoids the issue with outputDirectory/dist path mismatch.
